@@ -15,7 +15,17 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes('localhost') 
     ? false 
-    : { rejectUnauthorized: false }
+    : { rejectUnauthorized: false },
+  // ADICIONADO: Configurações de timeout para lidar melhor com instabilidades de rede
+  idleTimeoutMillis: 30000,      // Fecha conexões inativas após 30 segundos
+  connectionTimeoutMillis: 5000, // Tenta conectar por 5 segundos antes de dar erro
+  max: 10                        // Limite máximo de clientes no pool simultaneamente
+});
+
+// ADICIONADO: Tratamento global de erro do Pool
+// Isso impede que o servidor caia (crash) se uma conexão ociosa for desconectada de forma abrupta (ECONNRESET)
+pool.on('error', (err, client) => {
+  console.error('🔥 Erro inesperado no cliente do banco de dados (ECONNRESET/outros):', err.message);
 });
 
 app.post('/api/login', async (req, res) => {
